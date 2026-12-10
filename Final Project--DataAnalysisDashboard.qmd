@@ -1,0 +1,345 @@
+---
+title: "Final Project -- Data Analysis & Dashboard"
+author: "Riya Changole, Hafsaa Haji, Skylar Stone, Yana Thakkar"
+format:
+  dashboard:
+    embed-resources: true
+---
+
+# Topic Introduction: Providing Topical Overview
+
+## Row {height="100%"}
+
+### Column {width="50%"}
+
+Sleep is an important part of our health and affects our ability to concentrate and stay productive. However, college students often sacrifice sleep to for studying, assignments, work, activities and socialization. This can be especially challenging for first-year students who are adjusting to college and managing their own schedules. Our project explores the relationship between sleep and academic performance among first-year college students.
+
+Our big picture questions are:
+
+• How does the amount of sleep students get relate to their end-of-semester GPA?
+
+• Do students with more consistent sleep schedules tend to have better academic performance?
+
+• How do sleep patterns differ among students at different universities?
+
+According to the Centers for Disease Control and Prevention (CDC) (https://www.cdc.gov/sleep/about/index.html?utm_source=chatgpt.com), getting enough sleep is important for overall health, emotional wellbeing, and brain function. Sleep also plays an important role in memory and learning, which are both essential for college students. Despite this, many students prioritize schoolwork and other things over getting enough sleep. Understanding the relationship between sleep and academic performance could help students recognize how their habits may affect their education.
+
+To explore these questions, we are using the Nightly Sleep Time and GPA in First-Years dataset from the Carnegie Mellon University Statistics and Data Science Data Repository (https://cmustatistics.github.io/data-repository/psychology/cmu-sleep?utm_source=chatgpt.com). The dataset includes 634 first-year college students from Carnegie Mellon University, the University of Washington, and the University of Notre Dame across five studies. Students wore Fitbits to track their sleep and physical activity for approximately one month during the spring term, while their GPA and demographic information were collected separately. The dataset contains 634 observations and 9 features, including student demographics, bedtime consistency, total sleep time, and sleep timing. We will mainly focus on nightly sleep duration and sleep patterns in relation to academic performance.
+
+This topic is interesting to us because, as first-year college students at UW, we can relate to the challenge of balancing sleep and academics. We want to understand whether students who get more sleep tend to perform better academically and whether consistent sleep schedules are associated with GPA. Our findings could be useful for students who want to improve their sleep habits, as well as university administrators, professors, and researchers interested in student health and academic success. Universities could potentially use this information to develop programs that encourage healthier sleep habits.
+
+There are also limitations and things to consider with this dataset. Since it only includes first year students from three universities, the results don’t represent all college students. Also Fitbit data might not perfectly record sleep quality. And, GPA is influenced by many factors other than sleep, like stress and course difficulty. Therefore, we can identify relationships between sleep and GPA but cannot assume that sleep directly causes the changes in academic performance.
+
+### Column {width="50%"}
+
+
+<img src="IMG_0551.png"
+height="600px"
+alt="Picture of tired student at a desk">
+
+
+# Topic Introduction: Providing Data Context
+
+Data set 1:
+
+Our first data set is reported by Carnegie Mellon university https://www.stat.cmu.edu/capstoneresearch/spring2024/315files_s24/team15.html
+
+The data was recorded in spring 2024 by 4 Carnegie Mellon students. The dataset measured students from 3 universities' sleep habits using fitbits to monitor them for over a month. Information about 634 students was collected for the dataset. A benefit from this dataset is that students' sleeping habits were tracked using fitbits which makes the data accurate. A shortcoming is that data was only collected from 3 universities which does not represent all university students.
+
+Data set 2:
+
+Or second data set is reported by daffodil university https://data.mendeley.com/datasets/5mvrx4v62z/3
+
+The data was recorded in May 2025 by Akik Abdullah and Md Shohanur Rahman. The data was collected by having students take google surveys and provide details about their sleeping habits. Responses from 985 students were collected for the dataset. A benefit from this dataset is the large amount of data collected. A shortcoming is that the data is self reported form students which might not be extremely accurate.
+
+## Providing Group Information
+
+# Three Questions with Visualizations
+
+## Row {height="25%"}
+
+Our research aims to answer the following three questions:
+
+1.  How are sleep per night and term grade correlated, particularly with respect to failing term grades?
+
+2.  What lifestyle habit impacts sleep the most (or is correlated with sleep the most)? Caffeine intake, electronics use or physical activity?
+
+3.  How are caffeine intake and amount of sleep related in first-year undergraduate students?
+
+## Row {height="10%"}
+
+Below is the combined data set that is used in our visualizations:
+
+## Row {height="65%"}
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(plotly)
+
+data_set1 <- read.csv('cmu-sleep.csv', header = TRUE)
+data_set2 <- read.csv('Student Insomnia and Educational Outcomes Dataset.csv', header = TRUE)
+data_set1_ex <- data_set1 |> mutate (
+  subject_id_ex = row_number()
+)
+data_set2_ex <- data_set2 |> mutate (
+  subject_id_ex = row_number() + 634
+)
+
+# Below I am mutating the first data set so that the Sleep Time is recorded in the same way as the second data set.
+data_set1_ex <- data_set1_ex |>
+  mutate(
+    TotalSleepTimeH = TotalSleepTime / 60,
+    SleepTime = case_when(
+      TotalSleepTimeH >= 8 ~ "More than 8 hours",
+      TotalSleepTimeH >= 7 ~ "7-8 hours",
+      TotalSleepTimeH >= 6 ~ "6-7 hours",
+      TotalSleepTimeH >= 5 ~ "5-6 hours",
+      TotalSleepTimeH >= 4 ~ "4-5 hours",
+      TotalSleepTimeH < 4 ~ "Less than 4 hours"
+    )
+  )
+
+# Below I am renaming the second data set so that it can match the first data set.
+data_set2_ex <- data_set2_ex |>
+  mutate(
+    SleepTime = X4..On.average..how.many.hours.of.sleep.do.you.get.on.a.typical.day.
+  )
+
+# Below I am joining the two datasets.
+
+joined_df_ex <- full_join(data_set1_ex, data_set2_ex, join_by(subject_id_ex))
+
+
+joined_df_ex <- joined_df_ex |> mutate(
+  Sleep_Time = coalesce(SleepTime.x, SleepTime.y)
+)
+
+
+joined_df_ex |> filter(X1..What.is.your.year.of.study. == "First year" | is.na(X1..What.is.your.year.of.study.))
+```
+
+# Question #1:
+
+## Row {height="10%"}
+
+How are sleep per night and term grade correlated? Particularly failing term grades?
+
+## Row {height="70%"}
+
+### Column {width="50%"}
+
+```{r}
+graph0 <- ggplot(joined_df_ex, mapping = aes(x = factor(Sleep_Time, levels = c("Less than 4 hours", "4-5 hours", "5-6 hours", "6-7 hours", "7-8 hours", "More than 8 hours")), y = term_gpa, na.rm = TRUE)) +
+  geom_boxplot() +
+  labs(
+    title = "Sleep Time v. Term GPA",
+    subtitle = "in first year undergrads",
+    x = "Amount slept per night",
+    y = "Term GPA")
+ggplotly(graph0)
+```
+
+### Column {width="50%"}
+
+```{r}
+joined_df_ex <- joined_df_ex |> 
+  mutate(
+    term_gpa_pass = case_when(
+      term_gpa >= 2.0 ~ TRUE,
+      term_gpa < 2.0 ~ FALSE
+    )
+  )
+fail_plot_df <- joined_df_ex |>
+  filter(!is.na(term_gpa_pass))
+fail_plot <- ggplot(fail_plot_df, mapping = aes(x = factor(Sleep_Time, levels = c("Less than 4 hours", "4-5 hours", "5-6 hours", "6-7 hours", "7-8 hours", "More than 8 hours")), fill = term_gpa_pass)) +
+  geom_bar() +
+  labs(
+    title = "Sleep per night by Pass/Fail",
+    x = "Hours of sleep per night (self-reported)",
+    y = "Count",
+    fill = "Passing term GPA? (Passing is considered a 2.0 or above)"
+  )
+ggplotly(fail_plot)
+```
+
+## Row {height="20%"}
+
+### Column {width="50%"}
+
+Explanation for Intermediate Tool: In the second data visualization I used a case_when() function for a conditional transformation to turn the data about students term grades into a logical vector stating whether it is TRUE or FALSE that the student has an passing average GPA. While this value may differ from institution to institution, I used the general 2.0 or C as a "passing" grade. With this new conditional transformation, we can now look at the data based on how much sleep students get per night and compare that to whether or not the students are, on average, passing their classes. This helps answer our question by focusing on failing students and seeing what kinds of sleep habits lead to passing versus failing. This transformation is necessary because it is the only way to turn the numerical data vector into a logical vector and logical vectors are ideal since we are trying to compare whether or not a student met a certain criteria and compare the other data surrounding students who did or did not meet the criteria to draw further conclusions.
+
+### Column {width="50%"}
+
+Description of how visualization helps answer our question:
+
+The first data visualization (the boxplot) clearly shows how the minimums and measures of center for term GPA increase as the nightly amount of sleep increases. This supports the idea that sleep is vital for cognitive function and therefore quality academic preformance. Getting less than 4 hours of sleep per night is particularly damaging to academics. The second data visualization shows how of the 2 survey participants that reported getting less than 4 hours of sleep a night, both are averaging a failing GPA for the term. Conversely, none of the students with 8 or more hours of sleep nightly have a failing average term GPA. These visualizations answer our question by showing how amount of sleep per night and term GPA are directly/positively correlated (as one increases, so does the other). When looking particularly at failing term GPA's, they are found 100% of the time (in our study with a very limited sample size so this is not statistically significant) in students getting fewer than 4 hours of sleep a night and not at all in students getting more than 8 hours of sleep a night. Therefore less sleep is correlated with more failing grades. A failing average GPA is inverselt correlated with nightly sleep.
+
+# Question #2:
+
+## Row {height="10%"}
+
+What lifestyle habit impacts sleep the most (or is correlated with sleep the most)? Caffeine intake, electronics use, physical activity?
+
+## Row {height="50%"}
+
+### Column {width="50%"}
+
+```{r}
+joined_df_ex <- joined_df_ex |>
+  mutate(
+    caffeine_days_per_week = case_when(
+      X12..How.often.do.you.consume.caffeine..coffee..energy.drinks..to.stay.awake.or.alert. == "Every day" ~ 7.0,
+      X12..How.often.do.you.consume.caffeine..coffee..energy.drinks..to.stay.awake.or.alert. == "Sometimes (3-4 times a week)" ~ 3.5,
+      X12..How.often.do.you.consume.caffeine..coffee..energy.drinks..to.stay.awake.or.alert. == "Rarely (1-2 times a week)" ~ 1.5,
+      X12..How.often.do.you.consume.caffeine..coffee..energy.drinks..to.stay.awake.or.alert. == "Often (5-6 times a week)" ~ 5.5,
+      X12..How.often.do.you.consume.caffeine..coffee..energy.drinks..to.stay.awake.or.alert. == "Never" ~ 0
+    )
+  )
+
+
+joined_df_ex <- joined_df_ex |>
+  mutate(
+    exercise_days_per_week = case_when(
+      X13..How.often.do.you.engage.in.physical.activity.or.exercise. == "Every day" ~ 7.0,
+      X13..How.often.do.you.engage.in.physical.activity.or.exercise. == "Sometimes (3-4 times a week)" ~ 3.5,
+      X13..How.often.do.you.engage.in.physical.activity.or.exercise. == "Rarely (1-2 times a week)" ~ 1.5,
+      X13..How.often.do.you.engage.in.physical.activity.or.exercise. == "Often (5-6 times a week)" ~ 5.5,
+      X13..How.often.do.you.engage.in.physical.activity.or.exercise. == "Never" ~ 0
+    )
+  )
+
+joined_df_ex <- joined_df_ex |>
+  mutate(
+    electronics_nights_per_week = case_when(
+      X11..How.often.do.you.use.electronic.devices..e.g...phone..computer..before.going.to.sleep. == "Every night" ~ 7.0,
+      X11..How.often.do.you.use.electronic.devices..e.g...phone..computer..before.going.to.sleep. == "Sometimes (3-4 times a week)" ~ 3.5,
+      X11..How.often.do.you.use.electronic.devices..e.g...phone..computer..before.going.to.sleep. == "Rarely (1-2 times a week)" ~ 1.5,
+      X11..How.often.do.you.use.electronic.devices..e.g...phone..computer..before.going.to.sleep. == "Often (5-6 times a week)" ~ 5.5,
+      X11..How.often.do.you.use.electronic.devices..e.g...phone..computer..before.going.to.sleep. == "Never" ~ 0
+    )
+  )
+
+correlation_df <- joined_df_ex |>
+  group_by(Sleep_Time) |>
+  summarise(
+    avg_gpa = mean(cum_gpa, na.rm = TRUE),
+    avg_caffeine = mean(caffeine_days_per_week, na.rm = TRUE),
+    avg_exercise = mean(exercise_days_per_week, na.rm = TRUE),
+    avg_electronics = mean(electronics_nights_per_week, na.rm = TRUE)
+  )
+graph2 <- ggplot(correlation_df, mapping = aes(x = factor(Sleep_Time, levels = c("Less than 4 hours", "4-5 hours", "5-6 hours", "6-7 hours", "7-8 hours", "More than 8 hours")), y = avg_exercise, na.rm = TRUE)) +
+  geom_point() +
+  geom_smooth() +
+  labs(
+    title = "Sleep v. Exercise",
+    subtitle = "in first year undergrads",
+    x = "Average sleep per night",
+    y = "Average days per week with physical activity or exercise")
+ggplotly(graph2)
+```
+
+### Column {width="50%"}
+
+```{r}
+graph3 <- ggplot(correlation_df, mapping = aes(x = factor(Sleep_Time, levels = c("Less than 4 hours", "4-5 hours", "5-6 hours", "6-7 hours", "7-8 hours", "More than 8 hours")), y = avg_electronics, na.rm = TRUE)) +
+  geom_point() +
+  labs(
+    title = "Sleep v. Electronics",
+    subtitle = "in first year undergrads",
+    x = "Average sleep per night",
+    y = "Average nights per week with electronics before bed")
+ggplotly(graph3)
+```
+
+## Row {height="50%"}
+
+### Column {width="50%"}
+
+```{r}
+graph4 <- ggplot(correlation_df, mapping = aes(x = factor(Sleep_Time, levels = c("Less than 4 hours", "4-5 hours", "5-6 hours", "6-7 hours", "7-8 hours", "More than 8 hours")), y = avg_caffeine, na.rm = TRUE)) +
+  geom_point() +
+  labs(
+    title = "Sleep v. Caffeine",
+    subtitle = "in first year undergrads",
+    x = "Average sleep per night",
+    y = "Average days per week drinking caffeine")
+ggplotly(graph4)
+```
+
+### Column {width="50%"}
+
+Description of how visualization helps answer our question:
+
+Because the x-axis was a categorical data type there could not be lines of best fit or geom_smooth() layered on top of the geom_point() plots. However, by evaluating them visually, the plot that compares Sleep with Caffeine seems to be the most directly correlated, a.k.a. it is my prediction based on visual inspection that the Sleep v. Caffeine graph would have the largest (and therefore strongest) r-value. You can see that the values are closest to being in a continuous line or curve in this graph, particularly the 4-5 hours value. In the other graphs this value appears to be more random and less "in line" with the trend that is apparent through the other values. Because of this, the next question will look further into the relationship between nightly sleep, weekly caffeine intake, and term GPA for first year undergraduate students.
+
+Additional Note: After filtering various parts of the data, there were no data points (or students) from the study that reported caffeine intake, electronics use, or exercise that got between 5 and 6 hours of sleep per night. This is why there are not "5-6 hours" values in the plots for question 2 or 3. In the data frame it reports an NaN value since it is not that there are NA values or some sort of coding error, but that there are no values (NaN means "Not A Number").
+
+# Question #3:
+
+## Row {height="10%"}
+
+How are caffeine intake and amount of sleep related in undergraduate students?
+
+## Row {height="90%"}
+
+### Column {width="65%"}
+
+```{r}
+grouped_df <- joined_df_ex |>
+  group_by(Sleep_Time) |>
+  summarise(
+    avg_gpa = mean(term_gpa, na.rm = TRUE),
+    avg_caffeine = mean(caffeine_days_per_week, na.rm = TRUE)
+  )
+filtered_df <- grouped_df |>
+  filter(avg_gpa >= 3.0)
+graph1 <- ggplot(grouped_df, mapping = aes(x = avg_gpa, y = avg_caffeine, na.rm = TRUE)) +
+  geom_point(aes(color = Sleep_Time)) +
+  geom_smooth(method = lm) +
+  geom_smooth(
+    data = filtered_df,
+    method = lm) +
+  labs(
+    title = "GPA v. Caffeine",
+    subtitle = "in first year undergrads",
+    x = "Average term GPA",
+    y = "Average days per week drinking caffeine",
+    color = "Sleep per night")
+ggplotly(graph1)
+```
+
+### Column {width="35%"}
+
+Description of how visualization helps answer our question:
+
+From the data visualization in this section, weekly caffeine intake in directly/positively correlated with GPA. I added lines of best fit (geom_smooth()) to show this trend. I also ntoed that there was a significant outlier in the data, since the less than 4 hours of sleep a night group had a much lower GPA than any other group. Because of this I added a line of best fit for the entire data set and then one that only covered the other data values. The second, filtered line of best fit is steeper, showing an even more dramatic correlation between these two variables. It is interesting that caffeine and GPA are so strongly correlated and with such a steep slope. This could stem from students with hgiher GPAs having more of a dependence on caffeine in their weekly or daily lives. This dependence doesn't seem to be negatively impacting their academic success. That being said, sleep and academic success we have found to be strongly related and so if said caffeine dependence began impacting the amount of sleep a student got, that may change its impact on the students academic success. From this data alone however, the possible explanation of a caffeine dependence does not seem to be impacting students sleep since the color aspect of the graph shows that those with more sleep per night are also drinking more caffeine. From all of the trends and relationships that this visualization shows, it seems as though more caffeine is correlated with a higher GPA and from earlier visualizations (such as from question 2) the increased caffeine is not limiting students sleep health and therefore not negatively impacting their GPA since we know from question 1 that sleep and GPA are strongly directly related.
+
+# Coding Notes and Citations {orientation="columns"}
+
+## Column {width="70%"}
+
+Coding Notes:
+
+The case_when() function that was used to alter the first data set’s TotalSleepTime column was learned from the reading about it in the R for Data Science course textbook section: https://dplyr.tidyverse.org/reference/case-and-replace-when.html. This function was necessary rather than one from class becasue it was much more efficient thatn repeating lots of mutate and if_else functions. This was found from a link when case_when() is talked about in section 12.1 (Introduction to Logical vectors). Note: A coding notes section for this function may or may not be necessary because I saw the function in a suggested reading for class. I am unsure if that qualifies for being an "out of class" function.
+
+The coalesce() function that was used to combine the SleepTime.x and SleepTime.y columns was learned from the reading in R for Data Science 18.2.2 (Missing values). It was not strictly necessary that I use this function rather than a mutate function and conditional functions to combine the two columns and remove the NA values, but since it was a resource from class suggested readings (see Note below) and it would make the process much more efficient, I opted to use this funciton instead. Note: A coding notes section for this function may or may not be necessary becasue I saw the function in a suggested reading for class. I am unsure if that qualifies for being an "out of class" function.
+
+The levels() function was used to rearrange the order of categorical data along the x-axis of the plots and I needed to use something form outside of class because we had not gone over how to rearrange the format on plots in this way in class. I learned the tool from a classmate who responded to my question via Ed Discussion.
+
+## Column {width="30%"}
+
+Citations:
+
+Data Set 1:
+
+Zheng, Shunyi. “Nightly Sleep Time and GPA in First-Years.” Nightly Sleep Time and GPA in First-Years – CMU S&DS Data Repository, 25 July 2023, cmustatistics.github.io/data-repository/psychology/cmu-sleep.html.
+
+Data Set 2:
+
+Abdullah, Akik ; Rahman, Md Shohanur (2025), “Student Insomnia and Educational Outcomes Dataset”, Mendeley Data, V3, doi: 10.17632/5mvrx4v62z.3
+
+# Conclusion
+
+Overall, our analysis revealed several interesting relationships between sleep, academic performance, and lifestyle habits among first-year undergraduate students. One of our biggest takeaways was that getting more sleep is generally associated with higher academic performance. In our first visualization, students who slept less than four hours per night had significantly lower term GPAs than students in the other sleep categories. As the amount of sleep increased, the median term GPA also generally increased. This suggests that getting enough sleep may play an important role in students' academic success. Our second major takeaway was that caffeine consumption appeared to have the strongest relationship with sleep out of the three lifestyle habits we examined: caffeine intake, physical activity, and electronics use before bed. Students who reported sleeping more hours also tended to consume caffeine more frequently. Finally, our third visualization showed a positive relationship between caffeine consumption and GPA. Interestingly, students with higher GPAs tended to report drinking caffeine more frequently, suggesting that caffeine consumption does not necessarily have a negative relationship with academic performance. Together, these findings suggest that although sleep is associated with better academic performance, students who consume caffeine more frequently do not necessarily get less sleep or perform worse academically. However, there are several limitations to consider. First, most of our data is based on self-reported information, meaning students may not correctly remember or report their sleep schedules, caffeine consumption, or other lifestyle habits. Additionally, our sample may not fully represent all students because individual sleep habits and academic performance can vary depending on factors such as course workload, stress, and personal schedules. Our visualizations also show correlations instead of causation, so we cannot conclude that getting more sleep directly causes higher GPAs or that caffeine consumption leads to better academic performance. Another important limitation is that our analysis combines information from two separate datasets, which may not represent the same individual students. Therefore, the relationships between these variables should be taken as general patterns instead of direct relationships. In the future, we would like to explore these relationships further using a larger dataset that follows the same students over an extended period of time. This would allow us to better understand how changes in sleep schedules, caffeine consumption, and other lifestyle habits relate to changes in academic performance. We would also be interested in examining additional factors, such as stress levels, study hours, screen time, and course workload, to determine whether they influence the relationships we observed. Overall, our project highlights the importance of understanding how everyday lifestyle choices relate to sleep and academic success.
